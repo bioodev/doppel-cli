@@ -9,7 +9,8 @@
   },
   "scripts": {
     "dev": "bun run cli.ts",
-    "build": "bun build ./cli.ts --compile --outfile doppel"
+    "build": "bun build ./cli.ts --compile --outfile doppel",
+    "build:deb": "bun run build && bash scripts/build-deb.sh"
   },
   "dependencies": {
     "@bunli/core": "latest",

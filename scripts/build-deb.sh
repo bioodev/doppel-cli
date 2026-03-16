@@ -1,11 +1,16 @@
 #!/bin/bash
 set -e
 
+# Resolver raíz del proyecto (un nivel arriba de scripts/)
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+ROOT_DIR="$(dirname "${SCRIPT_DIR}")"
+
 # Variables
 VERSION="1.0.0"
 ARCH="amd64"
 PACKAGE_NAME="doppel-cli"
-BUILD_DIR="deb-build"
+BUILD_DIR="${ROOT_DIR}/deb-build"
+RELEASES_DIR="${ROOT_DIR}/releases"
 PACKAGE_DIR="${BUILD_DIR}/${PACKAGE_NAME}_${VERSION}_${ARCH}"
 DEBIAN_DIR="${PACKAGE_DIR}/DEBIAN"
 USR_DIR="${PACKAGE_DIR}/usr"
@@ -15,7 +20,7 @@ SHARE_DIR="${USR_DIR}/share/${PACKAGE_NAME}"
 echo "📦 Creando paquete .deb para ${PACKAGE_NAME} v${VERSION}..."
 
 # Verificar que el binario existe
-if [ ! -f "doppel" ]; then
+if [ ! -f "${ROOT_DIR}/doppel" ]; then
   echo "❌ Error: binario 'doppel' no encontrado. Ejecuta 'bun run build' primero."
   exit 1
 fi
@@ -30,7 +35,7 @@ mkdir -p "${SHARE_DIR}"
 
 # Copiar binario
 echo "📋 Copiando binario..."
-cp doppel "${BIN_DIR}/doppel"
+cp "${ROOT_DIR}/doppel" "${BIN_DIR}/doppel"
 chmod +x "${BIN_DIR}/doppel"
 
 # Copiar archivos adicionales si los hubiera
@@ -94,16 +99,17 @@ chmod +x "${DEBIAN_DIR}/prerm"
 echo "🔨 Empaquetando..."
 dpkg-deb --root-owner-group --build "${PACKAGE_DIR}"
 
-# Mover al directorio actual
-mv "${PACKAGE_DIR}.deb" "./${PACKAGE_NAME}_${VERSION}_${ARCH}.deb"
+# Mover a releases/
+mkdir -p "${RELEASES_DIR}"
+mv "${PACKAGE_DIR}.deb" "${RELEASES_DIR}/${PACKAGE_NAME}_${VERSION}_${ARCH}.deb"
 
 # Limpiar
 rm -rf "${BUILD_DIR}"
 
-echo "✅ Paquete creado: ${PACKAGE_NAME}_${VERSION}_${ARCH}.deb"
+echo "✅ Paquete creado: releases/${PACKAGE_NAME}_${VERSION}_${ARCH}.deb"
 echo ""
 echo "Para instalar:"
-echo "  sudo dpkg -i ${PACKAGE_NAME}_${VERSION}_${ARCH}.deb"
+echo "  sudo dpkg -i releases/${PACKAGE_NAME}_${VERSION}_${ARCH}.deb"
 echo ""
 echo "Para desinstalar:"
 echo "  sudo dpkg -r ${PACKAGE_NAME}"
