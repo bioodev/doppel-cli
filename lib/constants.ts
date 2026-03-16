@@ -1,3 +1,5 @@
+import { t } from "./i18n.js";
+
 // Constantes del sistema
 export const CONFIG_VERSION = "3.0" as const;
 
@@ -33,11 +35,11 @@ export const SSH_HOSTNAME_INDEX = 1;
 
 // Mensajes de error comunes
 export const ERROR_MESSAGES = {
-  NOT_GIT_REPO: "No estás en un repositorio git.",
-  INVALID_HOSTNAME: "Hostname inválido. Solo usa alfanuméricos, puntos y guiones.",
-  INVALID_ALIAS: "Alias inválido. Solo usa alfanuméricos, guiones y guiones bajos.",
-  INVALID_PATH: "La ruta debe estar dentro de ~/.ssh/",
-  INVALID_GIT_URL: "URL git inválida. Debe ser formato SSH: git@host:path",
-  CONFIG_LOAD_FAILED: "Error al cargar configuración",
-  CONFIG_NOT_FOUND: "Configuración no encontrada. Ejecuta 'doppel init' primero.",
-} as const;
+  get NOT_GIT_REPO()      { return t("ERROR_NOT_GIT_REPO"); },
+  get INVALID_HOSTNAME()  { return t("ERROR_INVALID_HOSTNAME"); },
+  get INVALID_ALIAS()     { return t("ERROR_INVALID_ALIAS"); },
+  get INVALID_PATH()      { return t("ERROR_INVALID_PATH"); },
+  get INVALID_GIT_URL()   { return t("ERROR_INVALID_GIT_URL"); },
+  get CONFIG_LOAD_FAILED(){ return t("ERROR_CONFIG_LOAD_FAILED"); },
+  get CONFIG_NOT_FOUND()  { return t("ERROR_CONFIG_NOT_FOUND"); },
+};

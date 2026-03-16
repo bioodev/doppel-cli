@@ -6,6 +6,7 @@ import { GitService } from "../services/git.service.js";
 import { OutputService } from "../lib/output.service.js";
 import { ProfileSelectionService } from "../lib/profile-selection.service.js";
 import { LoggingService } from "../lib/logging.service.js";
+import { t, tf } from "../lib/i18n.js";
 import path from "path";
 
 export default defineCommand({
@@ -23,24 +24,22 @@ export default defineCommand({
 
     const url = flags.url;
 
-    // Extraer dominio base de la URL
     const domain = SSHService.extractDomain(url);
     if (!domain) {
-      OutputService.error("URL inválida. Debe ser una URL SSH (git@...)");
+      OutputService.error(t("CLONE_INVALID_URL"));
       await LoggingService.error("Invalid URL provided", null, { url });
       return;
     }
 
     const baseDomain = SSHService.extractBaseDomain(domain);
     if (!baseDomain) {
-      OutputService.error("No se pudo extraer el dominio de la URL");
+      OutputService.error(t("CLONE_DOMAIN_EXTRACT_FAILED"));
       await LoggingService.error("Failed to extract base domain", null, { url, domain });
       return;
     }
 
     await LoggingService.debug("Domain extracted", { url, domain, baseDomain });
 
-    // Usar ProfileSelectionService para seleccionar perfil
     const selectedProfile = await ProfileSelectionService.selectByDomain(
       config,
       domain,
@@ -54,36 +53,33 @@ export default defineCommand({
 
     await LoggingService.info("Profile selected for clone", { profileId: selectedProfile.id });
 
-    // Reescribir URL con el alias SSH correcto
     const finalUrl = SSHService.rewriteGitUrl(url, selectedProfile.sshAlias);
     const folderName = path.basename(url.replace('.git', ''));
 
-    OutputService.info("Clonando con identidad", `[${selectedProfile.id}]`);
-    OutputService.info("Email", selectedProfile.gitConfig.email);
+    OutputService.info(t("CLONE_CLONING_WITH"), `[${selectedProfile.id}]`);
+    OutputService.info(t("LABEL_EMAIL"), selectedProfile.gitConfig.email);
 
-    // Clonar repositorio
     const success = await GitService.clone(finalUrl, folderName);
 
     if (!success) {
-      OutputService.error("Error al clonar el repositorio");
+      OutputService.error(t("CLONE_CLONE_ERROR"));
       await LoggingService.error("Git clone failed", null, { finalUrl, folderName });
       return;
     }
 
     await LoggingService.info("Repository cloned successfully", { folderName });
 
-    // Configurar identidad local
     if (config.settings.autoConfigGit) {
       await GitService.setLocalIdentity(
         folderName,
         selectedProfile.gitConfig.name,
         selectedProfile.gitConfig.email
       );
-      OutputService.success(`Repo listo en './${folderName}'`);
-      OutputService.info("Identidad configurada", selectedProfile.gitConfig.email);
+      OutputService.success(tf("CLONE_READY", { folder: folderName }));
+      OutputService.info(t("LABEL_IDENTITY_CONFIGURED"), selectedProfile.gitConfig.email);
       await LoggingService.info("Local identity configured", { folderName, email: selectedProfile.gitConfig.email });
     } else {
-      OutputService.success(`Repo clonado en './${folderName}'`);
+      OutputService.success(tf("CLONE_CLONED", { folder: folderName }));
     }
   }
 });

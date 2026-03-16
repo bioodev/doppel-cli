@@ -4,6 +4,7 @@ import { Profile } from "../models/profile.model.js";
 import { SSHService } from "../services/ssh.service.js";
 import { OutputService } from "./output.service.js";
 import { ERROR_MESSAGES } from "./constants.js";
+import { t, tf } from "./i18n.js";
 
 export class ProfileSelectionService {
   /**
@@ -29,8 +30,8 @@ export class ProfileSelectionService {
       : config.getProfiles();
 
     if (candidates.length === 0) {
-      OutputService.error(`No hay perfiles configurados para ${baseDomain || 'este dominio'}`);
-      OutputService.muted("Ejecuta 'doppel init' para crear perfiles primero.");
+      OutputService.error(tf("PROFILE_NONE_FOR_DOMAIN", { domain: baseDomain || t("PROFILE_THIS_DOMAIN") }));
+      OutputService.muted(t("PROFILE_RUN_INIT"));
       return null;
     }
 
@@ -42,7 +43,7 @@ export class ProfileSelectionService {
     const choice = await prompts({
       type: 'select',
       name: 'value',
-      message: 'Múltiples identidades detectadas. Elige una:',
+      message: t("PROFILE_MULTIPLE_SELECT"),
       choices: candidates.map((p) => ({
         title: `${p.id} (${p.gitConfig.email})`,
         value: p.id
@@ -50,7 +51,7 @@ export class ProfileSelectionService {
     });
 
     if (!choice.value) {
-      OutputService.warning("Cancelado");
+      OutputService.warning(t("CANCELLED"));
       return null;
     }
 
@@ -62,12 +63,12 @@ export class ProfileSelectionService {
    */
   static async selectManually(
     config: ConfigService,
-    message: string = "¿A qué identidad quieres cambiar?"
+    message: string = t("PROFILE_SELECT_IDENTITY")
   ): Promise<Profile | null> {
     const profiles = config.getProfiles();
 
     if (profiles.length === 0) {
-      OutputService.error("No hay perfiles configurados.");
+      OutputService.error(t("PROFILE_NONE_CONFIGURED"));
       return null;
     }
 
@@ -82,7 +83,7 @@ export class ProfileSelectionService {
     });
 
     if (!choice.value) {
-      OutputService.warning("Cancelado");
+      OutputService.warning(t("CANCELLED"));
       return null;
     }
 

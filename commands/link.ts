@@ -5,6 +5,7 @@ import { SSHService } from "../services/ssh.service.js";
 import { GitService } from "../services/git.service.js";
 import { OutputService } from "../lib/output.service.js";
 import { ProfileSelectionService } from "../lib/profile-selection.service.js";
+import { t } from "../lib/i18n.js";
 
 export default defineCommand({
   name: "link",
@@ -15,7 +16,6 @@ export default defineCommand({
 
     const cwd = process.cwd();
 
-    // Verificar que estamos en un repo git
     if (!(await ProfileSelectionService.ensureGitRepository(cwd))) {
       return;
     }
@@ -23,19 +23,18 @@ export default defineCommand({
     const existingRemoteUrl = await GitService.getRemoteUrl(cwd);
     if (!existingRemoteUrl) return;
 
-    OutputService.section("🔗", "Vinculando repositorio a perfil");
-    OutputService.info("Remote actual", existingRemoteUrl);
+    OutputService.section("🔗", t("LINK_SECTION"));
+    OutputService.info(t("LINK_CURRENT_REMOTE"), existingRemoteUrl);
 
-    // Preguntar si quiere cambiar la URL base
     const changeUrl = await prompts({
       type: 'confirm',
       name: 'value',
-      message: '¿Quieres cambiar la URL del remote?',
+      message: t("LINK_CONFIRM_CHANGE"),
       initial: false,
     });
 
     if (changeUrl.value === undefined) {
-      OutputService.warning("Cancelado");
+      OutputService.warning(t("CANCELLED"));
       return;
     }
 
@@ -45,36 +44,33 @@ export default defineCommand({
       const newUrlInput = await prompts({
         type: 'text',
         name: 'value',
-        message: 'Nueva URL del remote (git@host:usuario/repo.git):',
-        validate: (v: string) => /^git@[a-zA-Z0-9.-]+:[a-zA-Z0-9._\/-]+\.?git$/.test(v) || 'URL inválida. Formato esperado: git@host:usuario/repo.git',
+        message: t("LINK_NEW_URL_PROMPT"),
+        validate: (v: string) => /^git@[a-zA-Z0-9.-]+:[a-zA-Z0-9._\/-]+\.?git$/.test(v) || t("LINK_NEW_URL_INVALID"),
       });
 
       if (!newUrlInput.value) {
-        OutputService.warning("Cancelado");
+        OutputService.warning(t("CANCELLED"));
         return;
       }
 
       remoteUrl = newUrlInput.value;
     }
 
-    // Extraer dominio y seleccionar perfil
     const domain = SSHService.extractDomain(remoteUrl);
     if (!domain) {
-      OutputService.error("No se pudo extraer el dominio del remote.");
+      OutputService.error(t("LINK_DOMAIN_ERROR"));
       return;
     }
 
-    const baseDomain = SSHService.extractBaseDomain(domain);
     const selectedProfile = await ProfileSelectionService.selectByDomain(config, domain);
     if (!selectedProfile) return;
 
-    // Usar configureGitIdentity para reescribir URL y configurar identidad
     await ProfileSelectionService.configureGitIdentity(cwd, remoteUrl, selectedProfile);
 
     const newUrl = SSHService.rewriteGitUrl(remoteUrl, selectedProfile.sshAlias);
-    OutputService.success("Repositorio vinculado correctamente");
-    OutputService.info("Perfil", selectedProfile.id);
-    OutputService.info("Email", selectedProfile.gitConfig.email);
-    OutputService.info("Remote", newUrl);
+    OutputService.success(t("LINK_SUCCESS"));
+    OutputService.info(t("LABEL_PROFILE"), selectedProfile.id);
+    OutputService.info(t("LABEL_EMAIL"), selectedProfile.gitConfig.email);
+    OutputService.info(t("LABEL_REMOTE"), newUrl);
   }
 });

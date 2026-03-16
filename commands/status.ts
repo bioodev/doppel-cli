@@ -4,6 +4,7 @@ import { SSHService } from "../services/ssh.service.js";
 import { ConfigService } from "../services/config.service.js";
 import { OutputService } from "../lib/output.service.js";
 import { ProfileSelectionService } from "../lib/profile-selection.service.js";
+import { t } from "../lib/i18n.js";
 
 export default defineCommand({
   name: "status",
@@ -14,7 +15,6 @@ export default defineCommand({
 
     const cwd = process.cwd();
 
-    // Verificar que estamos en un repo git
     if (!(await ProfileSelectionService.ensureGitRepository(cwd))) {
       return;
     }
@@ -26,23 +26,23 @@ export default defineCommand({
     const profile = config.findByAliasOrDomain(domain || "");
     const localEmail = await GitService.getLocalConfig(cwd, "user.email");
 
-    OutputService.section("🔎", "Estado del Repositorio");
-    OutputService.info("Remote", remoteUrl);
+    OutputService.section("🔎", t("STATUS_SECTION"));
+    OutputService.info(t("LABEL_REMOTE"), remoteUrl);
 
     if (!profile) {
-      OutputService.warning("Este repositorio no está gestionado por doppel.");
+      OutputService.warning(t("STATUS_NOT_MANAGED"));
       return;
     }
 
-    OutputService.info("Perfil", `${profile.id} (${profile.gitConfig.email})`);
+    OutputService.info(t("LABEL_PROFILE"), `${profile.id} (${profile.gitConfig.email})`);
 
     if (localEmail === profile.gitConfig.email) {
-      OutputService.success("SINCRONIZADO");
-      OutputService.muted("Tu git local y tu remote usan la misma identidad.");
+      OutputService.success(t("STATUS_SYNCHRONIZED"));
+      OutputService.muted(t("STATUS_SYNC_NOTE"));
     } else {
-      OutputService.error("DESINCRONIZADO");
-      OutputService.info("Remote", profile.gitConfig.email);
-      OutputService.info("Local", localEmail || "(no configurado)");
+      OutputService.error(t("STATUS_DESYNCHRONIZED"));
+      OutputService.info(t("LABEL_REMOTE"), profile.gitConfig.email);
+      OutputService.info(t("LABEL_LOCAL"), localEmail || t("STATUS_NOT_CONFIGURED"));
     }
   }
 });

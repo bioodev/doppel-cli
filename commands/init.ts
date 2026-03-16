@@ -3,6 +3,7 @@ import prompts from "prompts";
 import { SSHService } from "../services/ssh.service.js";
 import { ConfigService } from "../services/config.service.js";
 import { OutputService } from "../lib/output.service.js";
+import { t, tf } from "../lib/i18n.js";
 
 export default defineCommand({
   name: "init",
@@ -11,7 +12,7 @@ export default defineCommand({
     const configService = new ConfigService();
     await configService.load();
 
-    OutputService.muted("Buscando hosts en ~/.ssh/config...");
+    OutputService.muted(t("INIT_SEARCHING"));
     const hosts = await SSHService.parseConfig();
 
     const candidates = hosts.filter(h =>
@@ -20,7 +21,7 @@ export default defineCommand({
     );
 
     if (candidates.length === 0) {
-      OutputService.muted("No se encontraron hosts compatibles.");
+      OutputService.muted(t("INIT_NO_COMPATIBLE"));
       return;
     }
 
@@ -28,7 +29,7 @@ export default defineCommand({
       const add = await prompts({
         type: 'confirm',
         name: 'value',
-        message: `¿Configurar perfil para '${host.Host}'?`,
+        message: tf("INIT_CONFIRM_HOST", { host: host.Host }),
         initial: true
       });
 
@@ -36,17 +37,17 @@ export default defineCommand({
         const email = await prompts({
           type: 'text',
           name: 'value',
-          message: "Email de Git:"
+          message: t("INIT_PROMPT_EMAIL")
         });
         const name = await prompts({
           type: 'text',
           name: 'value',
-          message: "Nombre de Git:"
+          message: t("INIT_PROMPT_NAME")
         });
         const id = await prompts({
           type: 'text',
           name: 'value',
-          message: "ID corto (ej: work):"
+          message: t("INIT_PROMPT_ID")
         });
 
         await configService.addProfile({
@@ -56,10 +57,10 @@ export default defineCommand({
           matchDomains: [host.HostName],
           isDefault: false
         });
-        OutputService.success(`Perfil '${id.value}' guardado.`);
+        OutputService.success(tf("INIT_PROFILE_SAVED", { id: id.value }));
       }
     }
 
-    OutputService.success("Configuración guardada en ~/.doppel/config.json");
+    OutputService.success(t("INIT_CONFIG_SAVED"));
   }
 });

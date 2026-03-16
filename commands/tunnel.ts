@@ -2,43 +2,44 @@ import { defineCommand } from "@bunli/core";
 import prompts from "prompts";
 import { OutputService } from "../lib/output.service.js";
 import { ValidationService } from "../lib/validation.service.js";
+import { t, tf } from "../lib/i18n.js";
 import { spawn } from "child_process";
 
 export default defineCommand({
   name: "tunnel",
   description: "Crea un túnel SSH forwards",
   handler: async () => {
-    OutputService.section("🚇", "Crear Túnel SSH");
+    OutputService.section("🚇", t("TUNNEL_SECTION"));
 
     const type = await prompts({
       type: 'select',
       name: 'value',
-      message: 'Tipo de túnel:',
+      message: t("TUNNEL_TYPE_PROMPT"),
       choices: [
-        { title: 'Local (-L) - Forward local port to remote', value: 'local' },
-        { title: 'Remote (-R) - Forward remote port to local', value: 'remote' },
-        { title: 'Dynamic (-D) - SOCKS proxy', value: 'dynamic' }
+        { title: t("TUNNEL_TYPE_LOCAL"), value: 'local' },
+        { title: t("TUNNEL_TYPE_REMOTE"), value: 'remote' },
+        { title: t("TUNNEL_TYPE_DYNAMIC"), value: 'dynamic' }
       ]
     });
 
     if (!type.value) {
-      OutputService.warning("Cancelado");
+      OutputService.warning(t("CANCELLED"));
       return;
     }
 
     const sshHost = await prompts({
       type: 'text',
       name: 'value',
-      message: 'Host SSH (ej: server.com):',
+      message: t("TUNNEL_SSH_HOST_PROMPT"),
       validate: (value: string) => {
-        if (!value) return 'El host es requerido';
-        if (!ValidationService.validateHostname(value)) return 'Hostname inválido';
+        if (!value) return t("TUNNEL_HOST_REQUIRED");
+        if (!ValidationService.validateHostname(value)) return t("TUNNEL_HOSTNAME_INVALID");
         return true;
       }
     });
 
     if (!sshHost.value) {
-      OutputService.warning("Cancelado");
+      OutputService.warning(t("CANCELLED"));
       return;
     }
 
@@ -48,18 +49,18 @@ export default defineCommand({
       const localPort = await prompts({
         type: 'number',
         name: 'value',
-        message: 'Puerto local:',
-        validate: (value: number) => ValidationService.validatePort(value) ? true : 'Puerto inválido (1-65535)'
+        message: t("TUNNEL_LOCAL_PORT_PROMPT"),
+        validate: (value: number) => ValidationService.validatePort(value) ? true : t("TUNNEL_PORT_INVALID")
       });
 
       const remoteHost = await prompts({
         type: 'text',
         name: 'value',
-        message: 'Host remoto (ej: localhost):',
+        message: t("TUNNEL_REMOTE_HOST_PROMPT"),
         initial: 'localhost',
         validate: (value: string) => {
-          if (!value) return 'El host es requerido';
-          if (!ValidationService.validateHostname(value)) return 'Hostname inválido';
+          if (!value) return t("TUNNEL_HOST_REQUIRED");
+          if (!ValidationService.validateHostname(value)) return t("TUNNEL_HOSTNAME_INVALID");
           return true;
         }
       });
@@ -67,39 +68,39 @@ export default defineCommand({
       const remotePort = await prompts({
         type: 'number',
         name: 'value',
-        message: 'Puerto remoto:',
-        validate: (value: number) => ValidationService.validatePort(value) ? true : 'Puerto inválido (1-65535)'
+        message: t("TUNNEL_REMOTE_PORT_PROMPT"),
+        validate: (value: number) => ValidationService.validatePort(value) ? true : t("TUNNEL_PORT_INVALID")
       });
 
       if (!localPort.value || !remotePort.value) {
-        OutputService.warning("Cancelado");
+        OutputService.warning(t("CANCELLED"));
         return;
       }
 
       args = ['-L', `${localPort.value}:${remoteHost.value}:${remotePort.value}`];
 
       OutputService.separator();
-      OutputService.info("Comando generado", `ssh -L ${localPort.value}:${remoteHost.value}:${remotePort.value} ${sshHost.value}`);
+      OutputService.info(t("TUNNEL_CMD_GENERATED"), `ssh -L ${localPort.value}:${remoteHost.value}:${remotePort.value} ${sshHost.value}`);
       OutputService.separator();
-      OutputService.success(`Acceso local: localhost:${localPort.value} → ${remoteHost.value}:${remotePort.value}`);
+      OutputService.success(tf("TUNNEL_ACCESS_LOCAL", { lport: localPort.value, rhost: remoteHost.value, rport: remotePort.value }));
       OutputService.separator();
 
     } else if (type.value === 'remote') {
       const remotePort = await prompts({
         type: 'number',
         name: 'value',
-        message: 'Puerto remoto:',
-        validate: (value: number) => ValidationService.validatePort(value) ? true : 'Puerto inválido (1-65535)'
+        message: t("TUNNEL_REMOTE_PORT_PROMPT"),
+        validate: (value: number) => ValidationService.validatePort(value) ? true : t("TUNNEL_PORT_INVALID")
       });
 
       const localHost = await prompts({
         type: 'text',
         name: 'value',
-        message: 'Host local (ej: localhost):',
+        message: t("TUNNEL_LOCAL_HOST_PROMPT"),
         initial: 'localhost',
         validate: (value: string) => {
-          if (!value) return 'El host es requerido';
-          if (!ValidationService.validateHostname(value)) return 'Hostname inválido';
+          if (!value) return t("TUNNEL_HOST_REQUIRED");
+          if (!ValidationService.validateHostname(value)) return t("TUNNEL_HOSTNAME_INVALID");
           return true;
         }
       });
@@ -107,65 +108,64 @@ export default defineCommand({
       const localPort = await prompts({
         type: 'number',
         name: 'value',
-        message: 'Puerto local:',
-        validate: (value: number) => ValidationService.validatePort(value) ? true : 'Puerto inválido (1-65535)'
+        message: t("TUNNEL_LOCAL_PORT_PROMPT"),
+        validate: (value: number) => ValidationService.validatePort(value) ? true : t("TUNNEL_PORT_INVALID")
       });
 
       if (!remotePort.value || !localPort.value) {
-        OutputService.warning("Cancelado");
+        OutputService.warning(t("CANCELLED"));
         return;
       }
 
       args = ['-R', `${remotePort.value}:${localHost.value}:${localPort.value}`];
 
       OutputService.separator();
-      OutputService.info("Comando generado", `ssh -R ${remotePort.value}:${localHost.value}:${localPort.value} ${sshHost.value}`);
+      OutputService.info(t("TUNNEL_CMD_GENERATED"), `ssh -R ${remotePort.value}:${localHost.value}:${localPort.value} ${sshHost.value}`);
       OutputService.separator();
-      OutputService.success(`Acceso remoto: servidor:${remotePort.value} → ${localHost.value}:${localPort.value}`);
+      OutputService.success(tf("TUNNEL_ACCESS_REMOTE", { rport: remotePort.value, lhost: localHost.value, lport: localPort.value }));
       OutputService.separator();
 
     } else if (type.value === 'dynamic') {
       const localPort = await prompts({
         type: 'number',
         name: 'value',
-        message: 'Puerto local (SOCKS proxy):',
+        message: t("TUNNEL_SOCKS_PORT_PROMPT"),
         initial: '1080',
-        validate: (value: number) => ValidationService.validatePort(value) ? true : 'Puerto inválido (1-65535)'
+        validate: (value: number) => ValidationService.validatePort(value) ? true : t("TUNNEL_PORT_INVALID")
       });
 
       if (!localPort.value) {
-        OutputService.warning("Cancelado");
+        OutputService.warning(t("CANCELLED"));
         return;
       }
 
       args = ['-D', localPort.value.toString()];
 
       OutputService.separator();
-      OutputService.info("Comando generado", `ssh -D ${localPort.value} ${sshHost.value}`);
+      OutputService.info(t("TUNNEL_CMD_GENERATED"), `ssh -D ${localPort.value} ${sshHost.value}`);
       OutputService.separator();
-      OutputService.success(`SOCKS proxy: localhost:${localPort.value}`);
+      OutputService.success(tf("TUNNEL_SOCKS_PROXY", { port: localPort.value }));
       OutputService.separator();
     }
 
     const execute = await prompts({
       type: 'confirm',
       name: 'value',
-      message: '¿Ejecutar el túnel ahora?',
+      message: t("TUNNEL_CONFIRM_EXECUTE"),
       initial: false
     });
 
     if (execute.value) {
-      console.log("\n🚇 Iniciando túnel... (Ctrl+C para terminar)\n");
+      console.log(t("TUNNEL_STARTING"));
 
-      // Usar array de argumentos en lugar de shell string para evitar inyección
       const tunnelArgs = [...args, sshHost.value];
       const tunnel = spawn('ssh', tunnelArgs, { stdio: 'inherit' });
 
       tunnel.on('close', (code) => {
-        console.log(`\nTúnel terminado con código ${code}`);
+        console.log(tf("TUNNEL_TERMINATED", { code: code ?? 0 }));
       });
     } else {
-      OutputService.muted("Comando no ejecutado. Copia y ejecuta manualmente cuando lo necesites.");
+      OutputService.muted(t("TUNNEL_NOT_EXECUTED"));
     }
   }
 });

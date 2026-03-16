@@ -5,7 +5,7 @@ import { SSHService } from "../services/ssh.service.js";
 import { GitService } from "../services/git.service.js";
 import { OutputService } from "../lib/output.service.js";
 import { ProfileSelectionService } from "../lib/profile-selection.service.js";
-import { ERROR_MESSAGES } from "../lib/constants.js";
+import { t } from "../lib/i18n.js";
 
 export default defineCommand({
   name: "switch",
@@ -19,12 +19,11 @@ export default defineCommand({
 
     const cwd = process.cwd();
 
-    // Verificar que estamos en un repo git
     if (!(await ProfileSelectionService.ensureGitRepository(cwd))) {
       return;
     }
 
-    OutputService.section("🔄", "Cambiando identidad");
+    OutputService.section("🔄", t("SWITCH_SECTION"));
 
     let selectedProfile = flags.profile ? config.findById(flags.profile) : null;
 
@@ -33,15 +32,14 @@ export default defineCommand({
       if (!selectedProfile) return;
     }
 
-    // Usar configureGitIdentity para reescribir URL y configurar identidad
     const remoteUrl = await GitService.getRemoteUrl(cwd);
     if (!remoteUrl) return;
 
     await ProfileSelectionService.configureGitIdentity(cwd, remoteUrl, selectedProfile);
 
-    OutputService.success("Identidad cambiada exitosamente");
-    OutputService.info("Nuevo perfil", selectedProfile.id);
-    OutputService.info("Email", selectedProfile.gitConfig.email);
-    OutputService.info("Remote", SSHService.rewriteGitUrl(remoteUrl, selectedProfile.sshAlias));
+    OutputService.success(t("SWITCH_SUCCESS"));
+    OutputService.info(t("LABEL_NEW_PROFILE"), selectedProfile.id);
+    OutputService.info(t("LABEL_EMAIL"), selectedProfile.gitConfig.email);
+    OutputService.info(t("LABEL_REMOTE"), SSHService.rewriteGitUrl(remoteUrl, selectedProfile.sshAlias));
   }
 });

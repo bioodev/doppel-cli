@@ -1,11 +1,10 @@
 import { defineCommand, option } from "@bunli/core";
 import { z } from "zod";
-import { readFile, watch } from "fs/promises";
+import { readFile } from "fs/promises";
 import { LoggingService } from "../lib/logging.service.js";
 import { OutputService } from "../lib/output.service.js";
-import { existsSync } from "fs";
+import { t, tf } from "../lib/i18n.js";
 import { spawn } from "child_process";
-import { join } from "path";
 
 export default defineCommand({
   name: "logs",
@@ -27,18 +26,18 @@ export default defineCommand({
     if (flags.clear) {
       const { writeFile } = await import("fs/promises");
       await writeFile(logPath, "");
-      OutputService.success("Logs limpiados");
+      OutputService.success(t("LOGS_CLEARED"));
       return;
     }
 
-    OutputService.section("📋", "Logs de Doppel");
-    OutputService.info("Archivo", logPath);
+    OutputService.section("📋", t("LOGS_SECTION"));
+    OutputService.info(t("LABEL_FILE"), logPath);
 
     try {
       const content = await readFile(logPath, "utf-8");
 
       if (!content.trim()) {
-        OutputService.muted("No hay logs aún.");
+        OutputService.muted(t("LOGS_EMPTY"));
         return;
       }
 
@@ -47,21 +46,18 @@ export default defineCommand({
       const linesToShow = lines.slice(-tailCount);
 
       if (flags.follow) {
-        OutputService.info("Modo follow", "Ctrl+C para salir");
+        OutputService.info(t("LABEL_FOLLOW_MODE"), "Ctrl+C");
         OutputService.separator();
 
-        // Mostrar las últimas líneas primero
         linesToShow.forEach(line => console.log(line));
 
-        // Luego seguir el archivo usando spawn con tail
         const tail = spawn("tail", ["-f", logPath], { stdio: "inherit" });
 
         tail.on("error", (err) => {
-          OutputService.error("No se pudo seguir el archivo de logs");
+          OutputService.error(t("LOGS_FOLLOW_ERROR"));
           LoggingService.error("Failed to follow logs", err).catch(() => {});
         });
 
-        // Manejar Ctrl+C
         process.on("SIGINT", () => {
           tail.kill();
           process.exit(0);
@@ -72,12 +68,12 @@ export default defineCommand({
       }
 
       OutputService.separator();
-      OutputService.muted(`Mostrando ${linesToShow.length} de ${lines.length} líneas totales`);
-      OutputService.muted("Usa --follow para ver logs en tiempo real");
-      OutputService.muted("Usa --clear para limpiar los logs");
+      OutputService.muted(tf("LOGS_SHOWING", { shown: linesToShow.length, total: lines.length }));
+      OutputService.muted(t("LOGS_TIP_FOLLOW"));
+      OutputService.muted(t("LOGS_TIP_CLEAR"));
 
     } catch (error) {
-      OutputService.error("No se pudo leer el archivo de logs");
+      OutputService.error(t("LOGS_READ_ERROR"));
       await LoggingService.error("Failed to read logs", error);
     }
   }
