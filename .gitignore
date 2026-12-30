@@ -1,36 +1,45 @@
-# dependencies (bun install)
+# dependencias (bun install)
 node_modules
 
-# output
+# builds locales: el binario y el .deb se publican en GitHub Releases
+/doppel
+releases/
+deb-build/
+*.deb
 out
 dist
 *.tgz
-releases/
-doppel
 
-# code coverage
+# cobertura
 coverage
 *.lcov
 
 # logs
 logs
-_.log
+*.log
 report.[0-9]_.[0-9]_.[0-9]_.[0-9]_.json
 
-# dotenv environment variable files
+# variables de entorno
 .env
-.env.development.local
-.env.test.local
-.env.production.local
-.env.local
+.env.*
+!.env.example
 
-# caches
+# bases de datos locales
+*.db
+*.sqlite
+
+# notas de trabajo sin versionar
+docs/notas/
+
+# agentes y editores
+.claude/
+.idea
+.vscode
+
+# cachés
 .eslintcache
 .cache
 *.tsbuildinfo
 
-# IntelliJ based IDEs
-.idea
-
-# Finder (MacOS) folder config
+# macOS
 .DS_Store

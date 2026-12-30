@@ -1,12 +1,14 @@
+import { resolve, sep } from "path";
 import { MAX_HOSTNAME_LENGTH, MAX_KEY_LENGTH, MAX_PROFILE_ID_LENGTH } from "./constants.js";
 
 export class ValidationService {
   /**
    * Valida un hostname (SSH, git hosting, etc.)
-   * Solo permite alfanuméricos, puntos y guiones
+   * Solo permite alfanuméricos, puntos y guiones.
+   * No puede empezar con guion: se pasa como argumento a ssh y sería leído como opción.
    */
   static validateHostname(hostname: string): boolean {
-    const regex = /^[a-zA-Z0-9.-]+$/;
+    const regex = /^[a-zA-Z0-9.][a-zA-Z0-9.-]*$/;
     return (
       regex.test(hostname) &&
       hostname.length > 0 &&
@@ -22,12 +24,21 @@ export class ValidationService {
     if (alias.includes(' ') || alias.includes('\t') || alias.includes('\n')) {
       return false;
     }
-    const regex = /^[a-zA-Z0-9._-]+$/;
+    // Sin guion inicial (evita que ssh/git lo interpreten como opción)
+    const regex = /^[a-zA-Z0-9._][a-zA-Z0-9._-]*$/;
     return (
       regex.test(alias) &&
       alias.length > 0 &&
       alias.length <= MAX_HOSTNAME_LENGTH
     );
+  }
+
+  /**
+   * Valida el usuario remoto de un host SSH (directiva User)
+   */
+  static validateSSHUser(user: string): boolean {
+    const regex = /^[a-zA-Z0-9._][a-zA-Z0-9._-]*$/;
+    return regex.test(user) && user.length <= 64;
   }
 
   /**
@@ -87,10 +98,10 @@ export class ValidationService {
    * Previene path traversal
    */
   static validatePathInBase(path: string, baseDir: string): boolean {
-    const { resolve } = require("path");
     const resolvedPath = resolve(path);
     const resolvedBase = resolve(baseDir);
-    return resolvedPath.startsWith(resolvedBase);
+    // Comparar con separador final: "/home/u/.ssh-x" no debe pasar como dentro de "/home/u/.ssh"
+    return resolvedPath.startsWith(resolvedBase + sep);
   }
 
   /**

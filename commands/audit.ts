@@ -4,6 +4,7 @@ import { OutputService } from "../lib/output.service.js";
 import { t, tf, tp } from "../lib/i18n.js";
 import { readdir, stat } from "fs/promises";
 import { join } from "path";
+import { existsSync } from "fs";
 import { homedir } from "os";
 import chalk from "chalk";
 
@@ -17,14 +18,22 @@ export default defineCommand({
     let issues = 0;
     let warnings = 0;
 
+    const hosts = await SSHService.parseConfig();
+
     // 1. Verificar permisos del directorio ~/.ssh
+    //    700 es lo recomendado; sin escritura para grupo/otros ssh lo acepta (aviso);
+    //    con escritura para grupo/otros es un problema.
     console.log(chalk.bold(t("AUDIT_SECTION_DIR")));
     try {
       const sshStat = await stat(sshDir);
-      const mode = (sshStat.mode & parseInt('777', 8)).toString(8);
-      if (mode !== '700' && mode !== '755') {
+      const perms = sshStat.mode & 0o777;
+      const mode = perms.toString(8);
+      if (perms & 0o022) {
         OutputService.error(tf("AUDIT_DIR_PERMS_BAD", { mode }));
         issues++;
+      } else if (perms !== 0o700) {
+        OutputService.warning(tf("AUDIT_DIR_PERMS_LAX", { mode }));
+        warnings++;
       } else {
         OutputService.success(tf("AUDIT_DIR_PERMS_GOOD", { mode }));
       }
@@ -33,20 +42,47 @@ export default defineCommand({
       warnings++;
     }
 
-    // 2. Verificar permisos de archivos de clave
+    // ~/.ssh/config no debe ser escribible por grupo/otros (ssh lo rechaza)
+    try {
+      const cfgPerms = (await stat(join(sshDir, "config"))).mode & 0o777;
+      const mode = cfgPerms.toString(8);
+      if (cfgPerms & 0o022) {
+        OutputService.error(tf("AUDIT_CONFIG_PERMS_BAD", { mode }));
+        issues++;
+      } else {
+        OutputService.success(tf("AUDIT_CONFIG_PERMS_GOOD", { mode }));
+      }
+    } catch {
+      // Sin ~/.ssh/config: se reporta en la sección de hosts
+    }
+
+    // 2. Verificar permisos de archivos de clave privada.
+    //    Se revisan los nombres típicos y además cada IdentityFile de ~/.ssh/config.
+    //    Solo se leen metadatos (stat): nunca el contenido de las claves.
     console.log(chalk.bold("\n" + t("AUDIT_SECTION_KEYS")));
     try {
+      const keyPaths = new Set<string>();
       const files = await readdir(sshDir);
-      const keyFiles = files.filter(f =>
-        (f.includes('id_rsa') || f.includes('id_ed25519') || f.includes('.pem')) && !f.endsWith('.pub')
-      );
+      files
+        .filter(f =>
+          (f.includes('id_rsa') || f.includes('id_ed25519') || f.includes('id_ecdsa') || f.endsWith('.pem')) &&
+          !f.endsWith('.pub')
+        )
+        .forEach(f => keyPaths.add(join(sshDir, f)));
 
-      for (const file of keyFiles) {
-        const filePath = join(sshDir, file);
+      for (const h of hosts) {
+        if (!h.IdentityFile) continue;
+        const raw = h.IdentityFile.replace(/^"|"$/g, "");
+        const expanded = raw === "~" || raw.startsWith("~/") ? homedir() + raw.slice(1) : raw;
+        if (!expanded.endsWith(".pub") && existsSync(expanded)) keyPaths.add(expanded);
+      }
+
+      for (const filePath of keyPaths) {
+        const file = filePath.startsWith(sshDir + "/") ? filePath.slice(sshDir.length + 1) : filePath;
         try {
-          const fileStat = await stat(filePath);
-          const mode = (fileStat.mode & parseInt('777', 8)).toString(8);
-          if (mode !== '600' && mode !== '400') {
+          const perms = (await stat(filePath)).mode & 0o777;
+          const mode = perms.toString(8);
+          if (perms & 0o077) {
             OutputService.error(tf("AUDIT_KEY_PERMS_BAD", { file, mode }));
             issues++;
           } else {
@@ -57,7 +93,7 @@ export default defineCommand({
         }
       }
 
-      if (keyFiles.length === 0) {
+      if (keyPaths.size === 0) {
         OutputService.muted(t("AUDIT_KEY_NONE_FOUND"));
       }
     } catch {
@@ -67,7 +103,6 @@ export default defineCommand({
 
     // 3. Verificar hosts sin configurar
     console.log(chalk.bold("\n" + t("AUDIT_SECTION_HOSTS")));
-    const hosts = await SSHService.parseConfig();
     if (hosts.length === 0) {
       OutputService.warning(t("AUDIT_HOSTS_NONE"));
       warnings++;

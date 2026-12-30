@@ -1,6 +1,6 @@
 import prompts from "prompts";
 import { ConfigService } from "../services/config.service.js";
-import { Profile } from "../models/profile.model.js";
+import type { Profile } from "../models/profile.model.js";
 import { SSHService } from "../services/ssh.service.js";
 import { OutputService } from "./output.service.js";
 import { ERROR_MESSAGES } from "./constants.js";
@@ -36,7 +36,7 @@ export class ProfileSelectionService {
     }
 
     if (candidates.length === 1) {
-      return candidates[0];
+      return candidates[0] ?? null;
     }
 
     // Múltiples perfiles - preguntar al usuario

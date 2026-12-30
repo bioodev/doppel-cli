@@ -25,6 +25,7 @@ const es = {
   ERROR_INVALID_GIT_URL: "URL git inválida. Debe ser formato SSH: git@host:path",
   ERROR_CONFIG_LOAD_FAILED: "Error al cargar configuración",
   ERROR_CONFIG_NOT_FOUND: "Configuración no encontrada. Ejecuta 'doppel init' primero.",
+  ERROR_CONFIG_INVALID: "~/.doppel/config.json no es válido y no se modificó. Corrígelo o muévelo. Detalle: {error}",
 
   // Profile selection
   PROFILE_NONE_FOR_DOMAIN: "No hay perfiles configurados para {domain}",
@@ -51,6 +52,10 @@ const es = {
   INIT_PROMPT_NAME: "Nombre de Git:",
   INIT_PROMPT_ID: "ID corto (ej: work):",
   INIT_PROFILE_SAVED: "Perfil '{id}' guardado.",
+  INIT_ID_INVALID: "ID inválido. Usa solo letras, números, guiones y guiones bajos (máx. 50).",
+  INIT_ID_EXISTS: "Ya existe un perfil con ese ID.",
+  INIT_EMAIL_INVALID: "Email inválido.",
+  INIT_NAME_INVALID: "El nombre no puede estar vacío ni tener caracteres de control.",
   INIT_CONFIG_SAVED: "Configuración guardada en ~/.doppel/config.json",
 
   // Switch
@@ -85,6 +90,8 @@ const es = {
   HOSTS_ADD_IDENTITY_INVALID: "La ruta debe estar dentro de ~/.ssh/",
   HOSTS_ADD_PATH_ERROR: "La ruta del archivo debe estar dentro de ~/.ssh/",
   HOSTS_ADD_SUCCESS: "Host agregado correctamente",
+  HOSTS_ADD_USER_INVALID: "Usuario inválido. Solo usa alfanuméricos, puntos, guiones y guiones bajos.",
+  HOSTS_ADD_BACKUP: "Copia de respaldo del ~/.ssh/config anterior: {path}",
   HOSTS_ADD_NEXT_STEP: "Ahora puedes ejecutar 'doppel init' para crear un perfil con este host.",
 
   // Hosts list
@@ -116,6 +123,9 @@ const es = {
   AUDIT_SECTION_DIR: "1. Permisos del directorio ~/.ssh",
   AUDIT_DIR_PERMS_BAD: "Permisos incorrectos: {mode} (debería ser 700)",
   AUDIT_DIR_PERMS_GOOD: "Permisos correctos: {mode}",
+  AUDIT_DIR_PERMS_LAX: "Permisos {mode}: ssh los acepta, pero se recomienda 700",
+  AUDIT_CONFIG_PERMS_BAD: "~/.ssh/config: {mode} (no debe ser escribible por grupo/otros; se recomienda 600)",
+  AUDIT_CONFIG_PERMS_GOOD: "~/.ssh/config: {mode}",
   AUDIT_DIR_PERMS_FAILED: "No se pudo verificar el directorio ~/.ssh",
   AUDIT_SECTION_KEYS: "2. Permisos de archivos de clave",
   AUDIT_KEY_PERMS_BAD: "{file}: {mode} (debería ser 600)",

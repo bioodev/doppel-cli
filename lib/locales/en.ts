@@ -23,6 +23,7 @@ const en = {
   ERROR_INVALID_GIT_URL: "Invalid git URL. Must be SSH format: git@host:path",
   ERROR_CONFIG_LOAD_FAILED: "Error loading configuration",
   ERROR_CONFIG_NOT_FOUND: "Configuration not found. Run 'doppel init' first.",
+  ERROR_CONFIG_INVALID: "~/.doppel/config.json is invalid and was not modified. Fix it or move it away. Detail: {error}",
 
   // Profile selection
   PROFILE_NONE_FOR_DOMAIN: "No profiles configured for {domain}",
@@ -49,6 +50,10 @@ const en = {
   INIT_PROMPT_NAME: "Git Name:",
   INIT_PROMPT_ID: "Short ID (e.g.: work):",
   INIT_PROFILE_SAVED: "Profile '{id}' saved.",
+  INIT_ID_INVALID: "Invalid ID. Use only letters, numbers, dashes and underscores (max 50).",
+  INIT_ID_EXISTS: "A profile with that ID already exists.",
+  INIT_EMAIL_INVALID: "Invalid email.",
+  INIT_NAME_INVALID: "The name cannot be empty or contain control characters.",
   INIT_CONFIG_SAVED: "Configuration saved at ~/.doppel/config.json",
 
   // Switch
@@ -83,6 +88,8 @@ const en = {
   HOSTS_ADD_IDENTITY_INVALID: "The path must be inside ~/.ssh/",
   HOSTS_ADD_PATH_ERROR: "The file path must be inside ~/.ssh/",
   HOSTS_ADD_SUCCESS: "Host added correctly",
+  HOSTS_ADD_USER_INVALID: "Invalid user. Use only alphanumeric, dots, dashes and underscores.",
+  HOSTS_ADD_BACKUP: "Backup of the previous ~/.ssh/config: {path}",
   HOSTS_ADD_NEXT_STEP: "Now you can run 'doppel init' to create a profile with this host.",
 
   // Hosts list
@@ -114,6 +121,9 @@ const en = {
   AUDIT_SECTION_DIR: "1. ~/.ssh directory permissions",
   AUDIT_DIR_PERMS_BAD: "Wrong permissions: {mode} (should be 700)",
   AUDIT_DIR_PERMS_GOOD: "Correct permissions: {mode}",
+  AUDIT_DIR_PERMS_LAX: "Permissions {mode}: accepted by ssh, but 700 is recommended",
+  AUDIT_CONFIG_PERMS_BAD: "~/.ssh/config: {mode} (must not be writable by group/others; 600 recommended)",
+  AUDIT_CONFIG_PERMS_GOOD: "~/.ssh/config: {mode}",
   AUDIT_DIR_PERMS_FAILED: "Could not verify ~/.ssh directory",
   AUDIT_SECTION_KEYS: "2. Key file permissions",
   AUDIT_KEY_PERMS_BAD: "{file}: {mode} (should be 600)",

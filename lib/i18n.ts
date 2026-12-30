@@ -18,5 +18,5 @@ export const tf = (key: keyof Locale, vars: Record<string, string | number>): st
 
 export const tp = (key: keyof Locale, n: number): string => {
   const [singular, plural] = t(key).split("|");
-  return (n === 1 ? singular : (plural ?? singular)).replaceAll("{n}", String(n));
+  return (n === 1 ? singular ?? "" : (plural ?? singular ?? "")).replaceAll("{n}", String(n));
 };

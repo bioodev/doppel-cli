@@ -3,7 +3,8 @@ import prompts from "prompts";
 import { spawn } from "child_process";
 import { OutputService } from "../lib/output.service.js";
 import { ValidationService } from "../lib/validation.service.js";
-import { SSH_DIR } from "../lib/constants.js";
+import { SSH_DIR, DIR_PERMISSIONS } from "../lib/constants.js";
+import { mkdir } from "fs/promises";
 import { t } from "../lib/i18n.js";
 import { join, basename, resolve } from "path";
 import { homedir } from "os";
@@ -62,6 +63,9 @@ export default defineCommand({
       OutputService.error(t("KEYS_PATH_ERROR"));
       return;
     }
+
+    // ~/.ssh debe existir con 0700 (ssh-keygen ya crea la clave privada con 0600)
+    await mkdir(sshDir, { recursive: true, mode: DIR_PERMISSIONS });
 
     OutputService.info(t("KEYS_GENERATING"), keyPath);
     OutputService.separator();

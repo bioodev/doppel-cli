@@ -10,7 +10,9 @@
   "scripts": {
     "dev": "bun run cli.ts",
     "build": "bun build ./cli.ts --compile --outfile doppel",
-    "build:deb": "bun run build && bash scripts/build-deb.sh"
+    "build:deb": "bun run build && bash scripts/build-deb.sh",
+    "typecheck": "tsc --noEmit",
+    "test": "bun test"
   },
   "dependencies": {
     "@bunli/core": "latest",
@@ -21,6 +23,7 @@
   },
   "devDependencies": {
     "@types/bun": "latest",
+    "@types/prompts": "2.4.9",
     "typescript": "^5"
   }
 }

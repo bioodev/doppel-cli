@@ -1,9 +1,10 @@
 import { readFile, writeFile, mkdir, chmod } from "fs/promises";
 import { homedir } from "os";
 import { join } from "path";
-import { AppConfigSchema, Profile } from "../models/profile.model.js";
+import { AppConfigSchema, type AppConfig, type Profile } from "../models/profile.model.js";
 import { CONFIG_DIR, CONFIG_FILE, DIR_PERMISSIONS, FILE_PERMISSIONS, CONFIG_VERSION } from "../lib/constants.js";
 import { LoggingService } from "../lib/logging.service.js";
+import { tf } from "../lib/i18n.js";
 
 const CONFIG_DIR_PATH = join(homedir(), CONFIG_DIR);
 const CONFIG_FILE_PATH = join(CONFIG_DIR_PATH, CONFIG_FILE);
@@ -25,21 +26,31 @@ export class ConfigService {
       return;
     }
 
+    let raw: string;
     try {
-      const raw = await readFile(CONFIG_FILE_PATH, "utf-8");
-      const parsed = JSON.parse(raw);
-      this.cachedConfig = AppConfigSchema.parse(parsed);
-      this.cacheTimestamp = now;
-      await LoggingService.debug("Config loaded", { profileCount: this.cachedConfig.profiles.length });
+      raw = await readFile(CONFIG_FILE_PATH, "utf-8");
     } catch (error) {
-      await LoggingService.error("Failed to load config, creating default", error);
-      // Si no existe o hay error, crear config por defecto
+      if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+      // Solo si el archivo no existe se crea una configuración por defecto
+      await LoggingService.info("Config not found, creating default");
       this.cachedConfig = {
         version: CONFIG_VERSION,
         profiles: [],
         settings: { autoConfigGit: true }
       };
       await this.save();
+      return;
+    }
+
+    try {
+      this.cachedConfig = AppConfigSchema.parse(JSON.parse(raw));
+      this.cacheTimestamp = now;
+      await LoggingService.debug("Config loaded", { profileCount: this.cachedConfig.profiles.length });
+    } catch (error) {
+      // Un config corrupto o inválido NO se sobrescribe: se perderían los perfiles del usuario
+      await LoggingService.error("Invalid config file, left untouched", error);
+      const detail = error instanceof Error ? error.message.split("\n")[0] ?? "" : String(error);
+      throw new Error(tf("ERROR_CONFIG_INVALID", { error: detail }));
     }
   }
 
@@ -64,6 +75,8 @@ export class ConfigService {
         JSON.stringify(this.cachedConfig, null, 2),
         { mode: FILE_PERMISSIONS }
       );
+      // writeFile solo aplica "mode" al crear: forzar 0600 también si ya existía
+      await chmod(CONFIG_FILE_PATH, FILE_PERMISSIONS);
 
       this.cacheTimestamp = Date.now();
       await LoggingService.debug("Config saved", { profileCount: this.cachedConfig.profiles.length });
@@ -71,6 +84,10 @@ export class ConfigService {
       await LoggingService.error("Failed to save config", error);
       throw error;
     }
+  }
+
+  get settings(): AppConfig["settings"] {
+    return this.cachedConfig?.settings ?? { autoConfigGit: true };
   }
 
   getProfiles(): Profile[] {
@@ -113,7 +130,9 @@ export class ConfigService {
     if (!this.cachedConfig) {
       await this.load();
     }
-    this.cachedConfig.profiles.push(profile);
+    // Validar antes de guardar: un perfil inválido haría fallar la próxima carga
+    const valid = AppConfigSchema.shape.profiles.element.parse(profile);
+    this.cachedConfig!.profiles.push(valid);
     await this.save();
   }
 

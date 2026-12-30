@@ -54,7 +54,7 @@ export default defineCommand({
     await LoggingService.info("Profile selected for clone", { profileId: selectedProfile.id });
 
     const finalUrl = SSHService.rewriteGitUrl(url, selectedProfile.sshAlias);
-    const folderName = path.basename(url.replace('.git', ''));
+    const folderName = path.basename(url.replace(/\.git$/, ''));
 
     OutputService.info(t("CLONE_CLONING_WITH"), `[${selectedProfile.id}]`);
     OutputService.info(t("LABEL_EMAIL"), selectedProfile.gitConfig.email);
