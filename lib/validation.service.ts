@@ -47,7 +47,8 @@ export class ValidationService {
   static validateGitValue(value: string): boolean {
     // No permitir caracteres de control o backticks
     const invalidChars = /[\x00-\x1F`]/;
-    return !invalidChars.test(value);
+    // Sin guion inicial: git config lo leería como opción
+    return !invalidChars.test(value) && !value.startsWith("-");
   }
 
   /**
