@@ -2,6 +2,7 @@
   "name": "doppel-cli",
   "version": "1.0.0",
   "description": "Manage multiple SSH identities and Git profiles seamlessly",
+  "license": "MIT",
   "module": "cli.ts",
   "type": "module",
   "bin": {

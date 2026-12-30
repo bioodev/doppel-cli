@@ -1,260 +1,160 @@
 # Doppel CLI
 
-> Your code, another identity.
+Doppel es una herramienta de terminal para quien usa varias cuentas de GitHub o GitLab en el mismo
+equipo (por ejemplo, una de trabajo y una personal). Asocia cada repositorio a un perfil: el alias
+SSH de `~/.ssh/config` que lleva la clave correcta y el `user.name`/`user.email` con que se firman
+los commits. Así no se empuja con la clave equivocada ni se commitea con el correo de otra cuenta.
 
-**Doppel CLI** es una herramienta de línea de comandos para gestionar múltiples identidades SSH y Git sin fricción. Perfecto para desarrolladores que trabajan con cuentas de GitHub/GitLab personales y profesionales.
+![Licencia MIT](https://img.shields.io/badge/licencia-MIT-blue)
+![TypeScript](https://img.shields.io/badge/TypeScript-5-3178c6)
+![Bun](https://img.shields.io/badge/runtime-Bun-f9f1e1)
+![Bunli](https://img.shields.io/badge/CLI-Bunli-informational)
 
-## Features
+## Ejemplo de salida
 
-- 🔍 **Detección automática** de hosts SSH existentes
-- ⚙️ **Gestión de perfiles** para múltiples identidades
-- ✅ **Verificación de estado** para mantener la consistencia
-- 🚀 **Clonado inteligente** con la identidad correcta
-- 🔄 **Cambio de identidad** en repositorios existentes
-- 🔗 **Vinculación** de repositorios a perfiles
-- 🔧 **Gestión de hosts SSH** - agregar y listar
-- 🔒 **Auditoría de seguridad** de configuración SSH
-- 🚇 **Túneles SSH** forwards
-- 🔑 **Generación de claves** SSH
-- 💾 **Almacenamiento local** en `~/.doppel/`
+Salida real de `doppel status`, `doppel hosts-list` y `doppel audit`, generada en un `HOME`
+temporal con dos perfiles ficticios:
 
-## Installation
+```text
+$ doppel status
 
-### Desde paquete .deb (Recomendado)
-
-Descarga el paquete `.deb` e instálalo:
-
-```bash
-sudo dpkg -i doppel-cli_1.0.0_amd64.deb
-```
-
-Para desinstalar:
-```bash
-sudo dpkg -r doppel-cli
-```
-
-### From source
-
-```bash
-git clone <repository-url>
-cd doppel-cli
-bun install
-bun link
-```
-
-### Build from source
-
-```bash
-bun install
-bun run build
-# El binario 'doppel' estará disponible en el directorio actual
-sudo mv doppel /usr/local/bin/  # Opcional: mover al PATH
-```
-
-## Quick Start
-
-### 1. Initialize
-
-Detecta automáticamente tus hosts SSH configurados:
-
-```bash
-doppel init
-```
-
-El comando te guiará para crear perfiles basados en tu `~/.ssh/config`:
-
-```
-🔍 Buscando hosts en ~/.ssh/config...
-✔ Encontrado: github.com-work
-   ¿Configurar perfil para 'github.com-work'? (Y/n) y
-   Email de Git: work@company.com
-   Nombre de Git: Your Name
-   ID corto (ej: work): work
-
-✅ Perfil 'work' guardado.
-🚚 Configuración guardada en ~/.doppel/config.json
-```
-
-### 2. Check Status
-
-Verifica la identidad de cualquier repositorio git:
-
-```bash
-doppel status
-```
-
-Salida:
-
-```
 🔎 Estado del Repositorio
 
-🔗 Remote: git@github.com-work:company/project.git
-👤 Perfil: work (work@company.com)
-
+Remote: git@github.com-work:company/project.git
+Perfil: work (work@company.com)
 ✅ SINCRONIZADO
-   Tu git local y tu remote usan la misma identidad.
+Tu git local y tu remote usan la misma identidad.
+
+$ doppel hosts-list
+
+🔍 Hosts SSH configurados
+
+1. github.com-work
+HostName: github.com
+User: git
+IdentityFile: ~/.ssh/work_key
+
+2. github.com-personal
+HostName: github.com
+User: git
+IdentityFile: ~/.ssh/personal_key
+
+2 hosts
+
+$ doppel audit
+
+🔒 Auditoría de Seguridad SSH
+
+1. Permisos del directorio ~/.ssh
+✅ Permisos correctos: 700
+✅ ~/.ssh/config: 600
+
+2. Permisos de archivos de clave
+✅ work_key: 600
+❌ personal_key: 644 (debería ser 600)
+
+3. Hosts SSH configurados
+✅ 2 hosts configurados
+
+4. Agente SSH
+✅ SSH_AUTH_SOCK configurado
+
+📊 Resumen
+❌ 1 problema encontrado
 ```
 
-## Commands
+## Qué hace
 
-### `doppel init`
+La idea es tener un alias de host por identidad en `~/.ssh/config` (`github.com-work`,
+`github.com-personal`) y reescribir la URL del remoto para que use ese alias:
+`git@github.com:company/project.git` pasa a `git@github.com-work:company/project.git`.
 
-Inicializa la configuración detectando hosts SSH existentes.
+| Comando | Qué hace |
+|---|---|
+| `doppel init` | Lee `~/.ssh/config`, propone un perfil por cada host de GitHub o GitLab y pide email, nombre e ID. Guarda en `~/.doppel/config.json`. |
+| `doppel status` | En el repositorio actual, muestra el remoto, el perfil que le corresponde y si `user.email` local coincide. |
+| `doppel clone --url <url> [--profile <id>]` | Elige el perfil por dominio (pregunta si hay varios), clona con el alias SSH y configura `user.name`/`user.email` en el repositorio nuevo. |
+| `doppel link` | Vincula un repositorio existente: permite cambiar la URL, elige perfil, reescribe el remoto y fija la identidad local. |
+| `doppel switch [--profile <id>]` | Cambia el perfil de un repositorio existente (remoto e identidad local). |
+| `doppel hosts-add` | Asistente para agregar un bloque `Host` a `~/.ssh/config`. Antes de escribir guarda una copia del archivo. |
+| `doppel hosts-list` | Lista los hosts de `~/.ssh/config` con HostName, User e IdentityFile. |
+| `doppel audit` | Revisa permisos de `~/.ssh`, de `~/.ssh/config` y de las claves privadas, hosts sin `IdentityFile` y si hay `ssh-agent`. |
+| `doppel generate` | Genera una clave Ed25519 o RSA con `ssh-keygen` dentro de `~/.ssh` y muestra la clave pública. |
+| `doppel tunnel` | Arma un túnel SSH local (`-L`), remoto (`-R`) o dinámico SOCKS (`-D`), muestra el comando y lo ejecuta si se confirma. |
+| `doppel logs [--lines N] [--follow] [--clear]` | Muestra o limpia el log de depuración `~/.doppel/logs/debug.log`. |
+
+Los mensajes están en español e inglés; el idioma sale de `LANG`.
+
+### Seguridad
+
+- Las claves privadas nunca se leen: `audit` solo consulta permisos (`stat`), y `generate` delega
+  en `ssh-keygen`, que crea la clave con `0600`. Solo se muestra la clave pública.
+- `~/.ssh` y `~/.doppel` se crean con `0700`; `~/.ssh/config`, `config.json` y el log, con `0600`.
+- `hosts-add` copia `~/.ssh/config` a `~/.ssh/config.doppel-bak-<fecha>` antes de modificarlo,
+  rechaza alias repetidos y valores con espacios o saltos de línea que meterían directivas extra.
+- Los comandos externos (`git`, `ssh`, `ssh-keygen`) reciben argumentos en arreglos o con el
+  escape de `Bun.$`, nunca una cadena de shell. Hosts y alias no pueden empezar con `-`.
+- Si `config.json` está dañado, Doppel se detiene y no lo sobrescribe.
+- El log guarda comandos, URLs, IDs de perfil y emails; no guarda claves.
+
+## Arquitectura
+
+![Diagrama de arquitectura de Doppel CLI](docs/img/arquitectura.svg)
+
+El diagrama se genera con [Trama](https://github.com/bioodev/trama) desde [docs/arquitectura.trama](docs/arquitectura.trama).
+
+Tres capas: los comandos (Bunli) manejan las preguntas y la salida; los servicios leen y escriben
+`~/.doppel/config.json` y `~/.ssh/config` y llaman a `git`; los procesos `ssh` y `ssh-keygen` se
+lanzan directamente. Detalle en [docs/architecture.md](docs/architecture.md).
+
+## Requisitos
+
+- Linux (es donde se probó).
+- `git` y OpenSSH (`ssh`, `ssh-keygen`).
+- Para compilar desde el código: [Bun](https://bun.sh) (probado con 1.2.19).
+
+## Instalación
+
+### Binario o paquete .deb
+
+El binario compilado y el paquete `.deb` están en
+https://github.com/bioodev/doppel-cli/releases.
 
 ```bash
-doppel init
+sudo dpkg -i doppel-cli_1.0.0_amd64.deb   # instala /usr/bin/doppel
+sudo dpkg -r doppel-cli                   # desinstala
 ```
 
-**Qué hace:**
-- Escanea `~/.ssh/config` buscando hosts
-- Filtra hosts de GitHub/GitLab
-- Te prompts para crear perfiles interactivamente
-- Guarda configuración en `~/.doppel/config.json`
-
-### `doppel status`
-
-Verifica el estado de identidad del repositorio actual.
+### Compilar desde el código con Bun
 
 ```bash
-doppel status
+git clone https://github.com/bioodev/doppel-cli.git
+cd doppel-cli
+bun install
+bun run build                 # genera el binario ./doppel
+sudo mv doppel /usr/local/bin/
 ```
 
-**Muestra:**
-- URL del remote origin
-- Perfil asociado
-- Estado de sincronización (local vs remote)
+Para usarlo sin compilar: `bun link` deja disponible `doppel` apuntando a `cli.ts`, o
+`bun run cli.ts <comando>`. `bun run build:deb` arma el `.deb` en `releases/` (requiere `dpkg-deb`).
 
-### `doppel clone`
-
-Clona un repositorio usando la identidad SSH correcta y configura el git local.
+## Uso
 
 ```bash
-doppel clone git@github.com:usuario/repo.git
-doppel clone git@github.com:usuario/repo.git --profile personal
+doppel hosts-add                          # alias github.com-work con ~/.ssh/work_key
+doppel generate                           # crea la clave si aún no existe
+doppel init                               # crea el perfil "work" desde ~/.ssh/config
+doppel clone --url git@github.com:company/project.git
+cd project && doppel status
+doppel switch --profile personal          # cambia la identidad de este repositorio
 ```
 
-**Qué hace:**
-- Detecta el dominio del repositorio
-- Selecciona el perfil adecuado (pregunta si hay múltiples)
-- Clona el repositorio usando el alias SSH correcto
-- Configura `user.name` y `user.email` localmente
+## Configuración
 
-### `doppel link`
+No usa variables de entorno propias ni archivo `.env`. Lee `HOME` (dónde están `~/.ssh` y
+`~/.doppel`) y `LANG`, `LANGUAGE` o `LC_ALL` (idioma `es` o `en`; por defecto, `en`).
 
-Vincula un repositorio existente a un perfil de Doppel.
-
-```bash
-doppel link
-```
-
-**Qué hace:**
-- Detecta el remote actual
-- Te permite seleccionar un perfil
-- Reescribe el remote con el alias SSH correcto
-- Configura `user.name` y `user.email` localmente
-
-### `doppel switch`
-
-Cambia la identidad de un repositorio existente.
-
-```bash
-doppel switch
-doppel switch --profile work
-```
-
-**Qué hace:**
-- Te permite seleccionar a qué identidad cambiar
-- Reescribe el remote con el nuevo alias SSH
-- Actualiza `user.name` y `user.email` localmente
-
-### `doppel hosts-add`
-
-Agrega un nuevo host SSH a tu configuración.
-
-```bash
-doppel hosts-add
-```
-
-**Qué hace:**
-- Wizard interactivo para agregar hosts SSH
-- Configura Host, HostName, User, IdentityFile
-- Agrega la entrada a `~/.ssh/config`
-
-### `doppel hosts-list`
-
-Lista todos los hosts SSH configurados.
-
-```bash
-doppel hosts-list
-```
-
-**Muestra:**
-- Todos los hosts configurados en `~/.ssh/config`
-- HostName, User, e IdentityFile de cada host
-
-### `doppel audit`
-
-Revisa la seguridad de tu configuración SSH.
-
-```bash
-doppel audit
-```
-
-**Verifica:**
-- Permisos del directorio `~/.ssh`
-- Permisos de archivos de clave privada
-- Hosts configurados
-- Agente SSH (ssh-agent)
-
-### `doppel tunnel`
-
-Crea túneles SSH forwards.
-
-```bash
-doppel tunnel
-```
-
-**Tipos de túneles:**
-- Local: Forward puerto local a remoto
-- Remote: Forward puerto remoto a local
-- Dynamic: SOCKS proxy
-
-### `doppel generate`
-
-Genera una nueva clave SSH.
-
-```bash
-doppel generate
-```
-
-**Opciones:**
-- Tipo: Ed25519 (recomendado) o RSA
-- Nombre de archivo personalizado
-- Comentario opcional
-
-### `doppel logs`
-
-Muestra los logs de debug de Doppel para solucionar problemas.
-
-```bash
-doppel logs
-doppel logs --lines 100
-doppel logs --follow
-doppel logs --clear
-```
-
-**Opciones:**
-- `--lines N`: Número de líneas a mostrar (default: 50)
-- `--follow`: Seguir el archivo de logs en tiempo real
-- `--clear`: Limpiar el archivo de logs
-
-Los logs se guardan en `~/.doppel/logs/debug.log` con información útil para debuggear errores.
-
-## Configuration
-
-### Archivo de configuración
-
-La configuración se guarda en `~/.doppel/config.json`:
+Los perfiles viven en `~/.doppel/config.json`:
 
 ```json
 {
@@ -263,179 +163,77 @@ La configuración se guarda en `~/.doppel/config.json`:
     {
       "id": "work",
       "sshAlias": "github.com-work",
-      "gitConfig": {
-        "name": "Your Name",
-        "email": "work@company.com"
-      },
+      "gitConfig": { "name": "Your Name", "email": "work@company.com" },
       "matchDomains": ["github.com"],
       "isDefault": false
     },
     {
       "id": "personal",
       "sshAlias": "github.com-personal",
-      "gitConfig": {
-        "name": "Your Name",
-        "email": "personal@email.com"
-      },
+      "gitConfig": { "name": "Your Name", "email": "personal@example.com" },
       "matchDomains": ["github.com"],
       "isDefault": false
     }
   ],
-  "settings": {
-    "autoConfigGit": true
-  }
+  "settings": { "autoConfigGit": true }
 }
 ```
 
-### SSH Config Example
+`autoConfigGit` decide si `clone` fija `user.name`/`user.email` en el repositorio clonado. El
+`~/.ssh/config` correspondiente:
 
-Tu `~/.ssh/config` debería verse algo así:
-
-```
-# Cuenta de trabajo
+```text
 Host github.com-work
     HostName github.com
     User git
     IdentityFile ~/.ssh/work_key
 
-# Cuenta personal
 Host github.com-personal
     HostName github.com
     User git
     IdentityFile ~/.ssh/personal_key
 ```
 
-## Development
+## Estructura
+
+```text
+cli.ts              punto de entrada; registra los comandos a mano (necesario para el binario)
+commands/           un archivo por comando (keys-generate.ts define "generate")
+services/           config.service.ts, ssh.service.ts, git.service.ts
+lib/                validación, salida, log, selección de perfil, constantes, i18n
+lib/locales/        textos en.ts y es.ts
+models/             esquemas Zod del perfil y de la configuración
+scripts/            build-deb.sh
+tests/              pruebas con bun test
+docs/               documentación y diagrama
+```
+
+## Pruebas
 
 ```bash
-# Instalar dependencias
-bun install
-
-# Modo desarrollo
-bun run cli.ts init
-bun run cli.ts status
-
-# Compilar
-bun run build
-
-# Ejecutar tests
-bun test
+bun test            # 13 pruebas: validación y SSHService
+bun run typecheck   # tsc --noEmit
 ```
 
-> **Nota sobre Bunli**: Este proyecto usa [Bunli](https://bunli.dev) como framework CLI. Los comandos se registran manualmente en `cli.ts` en lugar de usar `bunli.config.ts` para evitar problemas con el binario compilado.
+Las pruebas de `SSHService` escriben en un `HOME` temporal y abortan si el servicio apunta a otro
+lugar. Para probar comandos a mano sin tocar tu `~/.ssh`: `HOME=$(mktemp -d) bun cli.ts audit`.
 
-## Architecture
+## Límites
 
-Doppel CLI sigue una arquitectura en capas con servicios compartidos para maximizar la reutilización de código:
+- Proyecto personal, versión 1.0.0, probado solo en Linux.
+- Solo entiende URLs SSH con la forma `git@host:ruta.git`; no HTTPS ni `ssh://`.
+- La mayoría de los comandos son interactivos; no hay modo no interactivo para scripts.
+- `init` solo detecta hosts cuyo HostName contiene `github.com` o `gitlab.com`.
+- El parser de `~/.ssh/config` es simple: no entiende `Include`, `Match` ni varios patrones en una
+  línea `Host`.
+- No hay comandos para editar ni borrar perfiles o hosts: se hace a mano en los archivos.
+- `isDefault` existe en el modelo pero no se usa todavía.
+- Las pruebas cubren validación y `SSHService`; los comandos no tienen pruebas automáticas.
 
-```
-doppel-cli/
-├── cli.ts                    # Entry point
-├── commands/                 # Command definitions (CLI layer)
-│   ├── init.ts
-│   ├── status.ts
-│   ├── clone.ts
-│   ├── link.ts
-│   ├── switch.ts
-│   ├── hosts-add.ts
-│   ├── hosts-list.ts
-│   ├── audit.ts
-│   ├── tunnel.ts
-│   └── keys-generate.ts
-├── services/                 # Business logic (Service layer)
-│   ├── config.service.ts     # Configuration CRUD
-│   ├── ssh.service.ts        # SSH config parsing
-│   └── git.service.ts        # Git operations wrapper
-├── lib/                      # Shared utilities
-│   ├── constants.ts          # Centralized constants
-│   ├── validation.service.ts # Input validation
-│   ├── output.service.ts     # Console output formatting
-│   ├── logging.service.ts    # Debug logging to file
-│   └── profile-selection.service.ts  # Profile selection logic
-└── models/                   # Data models
-    └── profile.model.ts      # Zod schemas
-```
+## Autoría
 
-### Capas
+Enrique Fernández Mora ([@bioodev](https://github.com/bioodev)). Construido con agentes de IA.
 
-- **CLI Layer**: Comandos que manejan I/O y orquestan servicios
-- **Service Layer**: Lógica de negocio y operaciones del sistema
-- **Shared Utilities**: Funciones reutilizables (validación, output, etc.)
+## Licencia
 
-### Seguridad
-
-- Validación de entrada en todos los puntos de interacción
-- Permisos restrictivos (0600 para archivos, 0700 para directorios)
-- Prevención de command injection usando arrays de argumentos
-- Protección contra path traversal
-- Sanitización de valores antes de pasar a comandos del sistema
-
-### Logging y Debug
-
-Doppel guarda logs automáticamente en `~/.doppel/logs/debug.log` cuando ocurren errores:
-
-```bash
-# Ver los últimos 50 logs
-doppel logs
-
-# Ver más líneas
-doppel logs --lines 100
-
-# Seguir logs en tiempo real
-doppel logs --follow
-
-# Limpiar logs
-doppel logs --clear
-```
-
-Los logs incluyen:
-- Timestamps
-- Comandos ejecutados
-- Errores con stack traces
-- Información de depuración útil
-
-## Roadmap
-
-- [x] `doppel init` - Detectar hosts SSH y crear perfiles
-- [x] `doppel status` - Verificar estado de identidad
-- [x] `doppel clone` - Clonar repositorios con identidad correcta
-- [x] `doppel switch` - Cambiar identidad de repositorio existente
-- [x] `doppel link` - Vincular repositorio existente a perfil
-- [x] `doppel hosts-add` - Agregar hosts SSH
-- [x] `doppel hosts-list` - Listar hosts configurados
-- [x] `doppel audit` - Auditoría de seguridad
-- [x] `doppel tunnel` - Túneles SSH forwards
-- [x] `doppel keys-generate` - Generación de claves SSH
-- [x] `doppel logs` - Sistema de logging para debug
-- [x] Refactorización completa con servicios compartidos
-- [x] Validaciones centralizadas y seguridad mejorada
-
-## Contributing
-
-Contribuciones bienvenidas! Por favor:
-
-1. Fork el repositorio
-2. Crea una rama para tu feature (`git checkout -b feature/amazing-feature`)
-3. Commit tus cambios (`git commit -m 'Add amazing feature'`)
-4. Push a la rama (`git push origin feature/amazing-feature`)
-5. Abre un Pull Request
-
-## License
-
-MIT - Ver [LICENSE](LICENSE) para detalles.
-
-## Author
-
-Creado con ❤️ usando [Bun](https://bun.sh) y [Bunli](https://bunli.dev).
-
-## Tech Stack
-
-- **Runtime**: [Bun](https://bun.sh) - JavaScript runtime
-- **CLI Framework**: [Bunli](https://bunli.dev) - Type-safe CLI framework
-- **Validation**: [Zod](https://zod.dev) - Schema validation
-- **UI**: [Chalk](https://chalk.rs) - Terminal colors
-- **Prompts**: [prompts](https://www.npmjs.com/package/prompts) - Interactive CLI prompts
-
----
-
-**Doppel** — *Your code, another identity.*
+MIT. Ver [LICENSE](LICENSE).

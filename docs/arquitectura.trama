@@ -1,0 +1,84 @@
+trama 1
+id: doppel-cli-arquitectura
+tipo: arquitectura
+titulo: Doppel CLI
+subtitulo: Una identidad SSH y git por repositorio, desde la terminal
+fuente: Código de doppel-cli
+icono: console
+autor: bioodev
+fecha: dic 2026
+
+insignia: TypeScript | application-brackets-outline
+insignia: Bun + Bunli | package-variant-closed
+insignia: licencia MIT | license
+
+zona usuario : QUIÉN LO USA
+  icono: account-group
+  color: 1
+zona cli : DOPPEL · comandos y servicios
+  icono: package-variant-closed
+  color: 2
+  borde: punteado
+zona sistema : EN TU EQUIPO
+  icono: monitor
+  color: 3
+
+nodo persona [usuario] 🧑 Persona
+  detalle: varias cuentas git
+  icono: account
+nodo comandos [cli] ⌨️ Comandos
+  detalle: 11 comandos · i18n es/en
+  icono: console
+nodo configsvc [cli] 🧩 ConfigService
+  detalle: perfiles validados con Zod
+  icono: text-box-outline
+  columna: 2
+nodo sshsvc [cli] 🔐 SSHService
+  detalle: lee y respalda ssh config
+  icono: lock-open-outline
+  columna: 2
+nodo gitsvc [cli] 🔀 GitService
+  detalle: git con argumentos escapados
+  icono: github
+  columna: 2
+nodo procesos [cli] 🛠️ Procesos
+  detalle: ssh-keygen · ssh -L/-R/-D
+  icono: tools
+  columna: 2
+nodo perfiles [sistema] 🗂️ ~/.doppel
+  detalle: config.json y logs · 0600
+  icono: database
+nodo sshconfig [sistema] 📄 ~/.ssh/config
+  detalle: alias Host por identidad
+  icono: text-box-outline
+nodo repo [sistema] 📁 Repositorio
+  detalle: remote y user.email locales
+  icono: github
+nodo claves [sistema] 🔑 Claves y túneles
+  detalle: ~/.ssh · 0600
+  icono: lock-open-outline
+
+persona -> comandos
+comandos -> configsvc
+comandos -> sshsvc
+  ruta: 2
+comandos -> procesos
+  ruta: 3
+comandos -> gitsvc
+  ruta: 1
+configsvc -> perfiles
+sshsvc -> sshconfig
+  ruta: 2
+gitsvc -> repo
+  ruta: 1
+procesos -> claves
+  ruta: 3
+
+leyenda: 1 | perfiles: clone, link, switch, status
+leyenda: 2 | hosts: init, hosts-add, hosts-list, audit
+leyenda: 3 | claves y túneles: generate, tunnel
+cifra: 11 | comandos | console
+cifra: 2 | idiomas | book-alphabet
+limite: Solo URLs git por SSH (git@host:ruta) | api
+limite: Comandos interactivos, sin modo script | console
+limite: Probado solo en Linux | monitor
