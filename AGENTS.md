@@ -13,6 +13,7 @@ bun run build                # binario ./doppel (no se versiona)
 bun run build:deb            # .deb en releases/ (no se versiona)
 bun test                     # pruebas en tests/
 bun run typecheck            # tsc --noEmit, debe quedar sin errores
+bun run audit:osv            # vulnerabilidades de dependencias (requiere el binario osv-scanner)
 ```
 
 ## Estructura

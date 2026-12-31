@@ -228,6 +228,7 @@ lugar. Para probar comandos a mano sin tocar tu `~/.ssh`: `HOME=$(mktemp -d) bun
   línea `Host`.
 - No hay comandos para editar ni borrar perfiles o hosts: se hace a mano en los archivos.
 - `isDefault` existe en el modelo pero no se usa todavía.
+- Dependencias: OSV-Scanner (2026-12-30) bajó de 20 a 4 avisos ([detalle](docs/analisis/2026-12-30-osv-scanner.md)).
 - Las pruebas cubren validación y `SSHService`; los comandos no tienen pruebas automáticas.
 
 ## Autoría
