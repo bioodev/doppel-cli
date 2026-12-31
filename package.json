@@ -13,7 +13,8 @@
     "build": "bun build ./cli.ts --compile --outfile doppel",
     "build:deb": "bun run build && bash scripts/build-deb.sh",
     "typecheck": "tsc --noEmit",
-    "test": "bun test"
+    "test": "bun test",
+    "audit:osv": "osv-scanner scan source -r ."
   },
   "dependencies": {
     "@bunli/core": "latest",
@@ -26,5 +27,10 @@
     "@types/bun": "latest",
     "@types/prompts": "2.4.9",
     "typescript": "^5"
+  },
+  "overrides": {
+    "shell-quote": "^1.9.0",
+    "diff": "^8.0.3",
+    "ws": "^8.23.4"
   }
 }
