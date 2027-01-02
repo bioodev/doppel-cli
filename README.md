@@ -1,14 +1,32 @@
-# Doppel CLI
+<div align="center">
 
-Doppel es una herramienta de terminal para quien usa varias cuentas de GitHub o GitLab en el mismo
-equipo (por ejemplo, una de trabajo y una personal). Asocia cada repositorio a un perfil: el alias
-SSH de `~/.ssh/config` que lleva la clave correcta y el `user.name`/`user.email` con que se firman
-los commits. Así no se empuja con la clave equivocada ni se commitea con el correo de otra cuenta.
+<h1>
+  <img src="docs/assets/logo-card.svg" alt="Doppel CLI" width="300">
+</h1>
 
-![Licencia MIT](https://img.shields.io/badge/licencia-MIT-blue)
-![TypeScript](https://img.shields.io/badge/TypeScript-5-3178c6)
-![Bun](https://img.shields.io/badge/runtime-Bun-f9f1e1)
-![Bunli](https://img.shields.io/badge/CLI-Bunli-informational)
+<p><b>La identidad correcta en cada repositorio.</b></p>
+
+<p>CLI para quien usa varias cuentas de GitHub o GitLab<br>en el mismo equipo, por ejemplo trabajo y personal.</p>
+
+<p>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/licencia-MIT-6B35C9" alt="Licencia MIT"></a>
+  <img src="https://img.shields.io/badge/TypeScript-5-1D1733" alt="TypeScript 5">
+  <img src="https://img.shields.io/badge/runtime-Bun-A82C7C" alt="Runtime Bun">
+  <img src="https://img.shields.io/badge/CLI-Bunli-5A5372" alt="CLI Bunli">
+</p>
+
+<p>
+  <a href="#instalación">Instalación</a> ·
+  <a href="#uso">Uso</a> ·
+  <a href="docs/README.md">Documentación</a> ·
+  <a href="#límites">Límites</a>
+</p>
+
+</div>
+
+Doppel asocia cada repositorio a un perfil: el alias SSH de `~/.ssh/config` que lleva la clave
+correcta y el `user.name`/`user.email` con que se firman los commits. Así no se empuja con la clave
+equivocada ni se commitea con el correo de otra cuenta.
 
 ## Ejemplo de salida
 
@@ -105,7 +123,7 @@ El diagrama se genera con [Trama](https://github.com/bioodev/trama) desde [docs/
 
 Tres capas: los comandos (Bunli) manejan las preguntas y la salida; los servicios leen y escriben
 `~/.doppel/config.json` y `~/.ssh/config` y llaman a `git`; los procesos `ssh` y `ssh-keygen` se
-lanzan directamente. Detalle en [docs/architecture.md](docs/architecture.md).
+lanzan directamente. Detalle y estructura de carpetas en [docs/architecture.md](docs/architecture.md).
 
 ## Requisitos
 
@@ -192,20 +210,6 @@ Host github.com-personal
     HostName github.com
     User git
     IdentityFile ~/.ssh/personal_key
-```
-
-## Estructura
-
-```text
-cli.ts              punto de entrada; registra los comandos a mano (necesario para el binario)
-commands/           un archivo por comando (keys-generate.ts define "generate")
-services/           config.service.ts, ssh.service.ts, git.service.ts
-lib/                validación, salida, log, selección de perfil, constantes, i18n
-lib/locales/        textos en.ts y es.ts
-models/             esquemas Zod del perfil y de la configuración
-scripts/            build-deb.sh
-tests/              pruebas con bun test
-docs/               documentación y diagrama
 ```
 
 ## Pruebas

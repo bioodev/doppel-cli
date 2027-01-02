@@ -23,6 +23,20 @@ paquete `.deb` (publicados en GitHub Releases, no en el repositorio).
 | | `lib/i18n.ts`, `lib/locales/` | Textos en/es según `LANG`. |
 | Modelo | `models/profile.model.ts` | `ProfileSchema` y `AppConfigSchema` (`version: "3.0"`). |
 
+## Estructura
+
+```text
+cli.ts              punto de entrada; registra los comandos a mano (necesario para el binario)
+commands/           un archivo por comando (keys-generate.ts define "generate")
+services/           config.service.ts, ssh.service.ts, git.service.ts
+lib/                validación, salida, log, selección de perfil, constantes, i18n
+lib/locales/        textos en.ts y es.ts
+models/             esquemas Zod del perfil y de la configuración
+scripts/            build-deb.sh
+tests/              pruebas con bun test
+docs/               documentación, identidad y diagrama
+```
+
 ## Flujo típico (`clone`)
 
 1. Extrae el host de la URL (`git@github.com:...` da `github.com`).

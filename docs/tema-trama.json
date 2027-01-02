@@ -1,0 +1,15 @@
+{
+  "paper": "#F9F7FD",
+  "ink": "#1D1733",
+  "accent": "#6B35C9",
+  "grey": "#5A5372",
+  "line": "#8F88A8",
+  "routes": ["#6B35C9", "#A82C7C", "#1D1733"],
+  "zones": ["#5A5372", "#6B35C9", "#1D1733"],
+  "fonts": {
+    "title": "assets/fonts/FiraCode-SemiBold.woff2",
+    "mono": "assets/fonts/FiraCode-Regular.woff2"
+  },
+  "logo": "assets/logo.svg",
+  "mark": "assets/logo-mark.svg"
+}

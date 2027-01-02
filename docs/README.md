@@ -2,6 +2,8 @@
 
 - [context.md](context.md): propósito, audiencia, alcance y glosario.
 - [architecture.md](architecture.md): estado actual, componentes, dependencias, seguridad y build.
+- [design.md](design.md): identidad (eslogan, colores, tipografía, logo).
+- [tema-trama.json](tema-trama.json): tema del diagrama con esa identidad.
 - [arquitectura.trama](arquitectura.trama): fuente del diagrama; se renderiza en
   [img/arquitectura.svg](img/arquitectura.svg) y [img/arquitectura.png](img/arquitectura.png) con
   [Trama](https://github.com/bioodev/trama).
